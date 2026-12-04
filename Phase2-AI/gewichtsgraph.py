@@ -35,6 +35,7 @@ def read_checkpoint(path):
 
 
 def stroke_preview(draw, values, start, end, diagonal, global_max):
+
     # Jede gelernte Kante wird gezeichnet. Große Beträge liegen im Vordergrund.
     cols = values.size if diagonal else values.shape[1]
     rows = values.size if diagonal else values.shape[0]
@@ -43,8 +44,10 @@ def stroke_preview(draw, values, start, end, diagonal, global_max):
     sy = np.rint(np.linspace(lo0, hi0, cols)).astype(int)
     ty = np.rint(np.linspace(lo1, hi1, rows)).astype(int)
     flat = values.ravel()
+    
     # Gleiche lineare Breitenskala innerhalb einer Matrix. Die Übersicht
     # rastert auf 256 Zeichenstile, die Detailansicht nutzt die Float-Werte.
+
     levels = np.rint(255 * np.abs(flat) / global_max).clip(0, 255).astype(np.int32)
     palette = {}
     for sign, color in [(False, BLUE), (True, ORANGE)]:
@@ -53,6 +56,7 @@ def stroke_preview(draw, values, start, end, diagonal, global_max):
             opacity = 0.10 + 0.90 * strength ** 0.72
             rgb = tuple(np.rint(PAPER * (1-opacity) + color * opacity).astype(int))
             palette[(sign, index)] = (rgb, max(1, round(0.7 + 4.5 * strength)))
+
     # Bei der Miniatur fallen viele Kanten auf dieselben Pixel. Für identische
     # Endpunkte behält die stärkste Kante die sichtbare obere Zeichenebene.
     for index in np.argsort(levels, kind="stable"):
