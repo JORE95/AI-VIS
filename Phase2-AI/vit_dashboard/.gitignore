@@ -1,0 +1,5 @@
+images/
+*.npz
+data.json
+training.csv
+__pycache__/
