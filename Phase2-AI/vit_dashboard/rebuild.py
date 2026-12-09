@@ -22,6 +22,12 @@ def check(root):
                 if d["maps"].shape != (len(d["truth"]), 12, 14, 14):
                     raise ValueError(f"{model}: unexpected map size.")
             np.testing.assert_array_equal(np.isfinite(at["dist"][:,0]), np.isfinite(gr["peak_dist"]))
+            # Identical validity masks alone cannot detect half-pixel origin shifts.
+            for key in ("bbox", "box_center"):
+                np.testing.assert_allclose(at[key], gr[key], rtol=0, atol=1e-6, equal_nan=True)
+            for point in ("peak", "centroid"):
+                expected = np.linalg.norm(gr[point] - at["box_center"], axis=1)
+                np.testing.assert_allclose(gr[point + "_dist"], expected, equal_nan=True)
             print(model, int((na["y_true"] == na["y_pred"]).sum()), "correct predictions.")
 
 def main():

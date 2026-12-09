@@ -14,6 +14,11 @@ import torch
 import torch.nn.functional as F
 from transformers import AutoModelForImageClassification
 
+if __package__:
+    from .gradient_geometry import align_gradient_boxes
+else:
+    from gradient_geometry import align_gradient_boxes
+
 
 def read_rows(path):
     with path.open(encoding="utf-8-sig", newline="") as src:
@@ -105,13 +110,12 @@ def extract(name, path, inputs, out, batch, device):
         for hook in hooks:
             hook.remove()
     result = {key: np.concatenate([r[key] for r in chunks]) for key in chunks[0]}
-    center = bbox[:, :2] + .5 * bbox[:, 2:]
-    result.update(truth=truth, bbox=bbox, box_center=center)
+    result.update(truth=truth, bbox=bbox)
+    align_gradient_boxes(result)
     correct = result["pred"] == truth
     print(f"{name} accuracy {correct.sum()}/{len(truth)}", flush=True)
     for key in ("peak", "centroid"):
-        dist = np.linalg.norm(result[key] - center, axis=1)
-        result[key + "_dist"] = dist
+        dist = result[key + "_dist"]
         print(f"{key} incorrect / correct (px)", np.nanmean(dist[~correct]), np.nanmean(dist[correct]), flush=True)
     for k in ("maps", "cam", "avg", "peak", "centroid", "confidence"):
         if not np.isfinite(result[k]).all():

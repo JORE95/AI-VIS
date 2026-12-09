@@ -1,38 +1,68 @@
-Task:
+# AI/Vis | Hand Gesture Recognition
 
-Our goal is to explore and understand model behavior through visual analysis of its inputs and outputs, identifying interesting patterns, common misclassifications, and potential biases. Building on these findings, we will examine the model's internal representations to better understand which visual features it has learned and how these relate to its classification behavior.
+## Project overview
 
+How do vision transformers distinguish hand gestures, and what happens when the same gesture appears in a different orientation? We explored these questions using 5,000 images from the HaGRID 30K sample, with 1,000 images each for `call`, `dislike`, `fist`, `four` and `like`.
 
-Model:
+In **Phase 1**, we examined which gestures DeiT-Tiny confused and how its predictions and confidence changed when we rotated or flipped an image. In **Phase 2**, we compared DeiT-Tiny, DeiT-Small and DeiT-Base to investigate how they represented each gesture internally. Our interactive dashboard brings together training curves, attention maps, gradients and neuron activations so we can compare the models and see how closely the regions they highlight align with the annotated hand.
 
-https://huggingface.co/facebook/deit-tiny-patch16-224
+## [AI interactions](ai-interactions/)
 
+We organized our AI interaction logs by project phase. The [Phase 1 log](ai-interactions/Phase1-Jakub/) documents Jakub's interactions. The [Phase 2 log](ai-interactions/Phase2-Johannes/) collects the prompts most relevant to our experiments and dashboard development.
 
-Dataset: 
+## Phase 1
 
-Hand gesture images, 19 classes
-original - https://huggingface.co/datasets/cj-mills/hagrid-sample-500k-384p
-We decided to use only 5 classes with 1000 samples from each. Includes data: Race, Gender, Leading Hand
+### [Phase1-Ai](Phase1-Ai/)
 
-Project Structure:
+We used **DeiT-Tiny** in Phase 1. The [model folder](Phase1-Ai/model/) contains its configuration and preprocessing settings. The [base results and setup folder](Phase1-Ai/base%20results%20and%20setup/) contains the image IDs for the training, validation and test sets, along with the test logits and embeddings.
 
-Two workflows: Separated the project into Phase1-Ai (AI-assisted) and Phase1-NoAI.
+- [Jakub's visualizations](Phase1-Ai/visualizations%20Jakub/) explore how rotations and other image transformations affected predictions. He also used clustering to identify patterns in model behavior.
+- [Albin's visualizations](Phase1-Ai/visualizations%20Albin/) examine prediction confidence and use confusion matrices to show which gestures the model confused.
 
-Data preparation: Used Data_handling.ipynb and Image_handling.py to process and prepare the image dataset.
+### [Phase1-NoAI](Phase1-NoAI/)
 
-Missing age imputation: Used an API to estimate missing age values in the dataset (missing_age.ipynb).
+We used a local copy of the **HaGRID 30K** sample containing the same images as the AI-assisted workflow. The [Data folder](Phase1-NoAI/Data/) contains the collected annotations, image metadata and class labels in CSV format.
 
-Hand detection: Developed bounding box estimation to locate hand regions in images (Image_box_estimator.ipynb).
+The file `hagrid-sample-30k-384p/annotations_df.parquet` was particularly important for our presentation. It contains the hand bounding boxes we used throughout our visualizations.
 
-Model development: Implemented model architecture and training pipelines using model.py and Training.ipynb, with trained models stored separately.
+We prepared the data in a [Jupyter notebook](Phase1-NoAI/Data_handling.ipynb), tested [bounding-box estimators](Phase1-NoAI/Image_box_estiamator.ipynb) and wrote [helper functions](Phase1-NoAI/Image_handling.py) for image processing. We also explored whether [large language models could estimate missing ages](Phase1-NoAI/missing_age.ipynb) to supplement the image metadata.
 
-Model evaluation: Used Testing.ipynb to assess classification performance.
+Separate notebooks cover [training](Phase1-NoAI/Training.ipynb), [testing](Phase1-NoAI/Testing.ipynb) and [experiments with UMAP](Phase1-NoAI/UMAP.ipynb).
 
-Occlusion experiments: Implemented hand and background occlusion tests in occlusion_test.ipynb to investigate which image regions influence predictions.
+## Phase 2
 
-AI-assisted workflow: Organized model development, preprocessing, training, and team visualizations into dedicated folders under Phase1-Ai.
+### [Phase2-AI](Phase2-AI/)
 
-Documentation: Maintained project documentation, team information, and an AI reflection file (ai-reflection-midpoint.md).
+We compared **DeiT-Tiny**, **DeiT-Small** and **DeiT-Base**. To keep the two workflows separate, we stored a dedicated copy of the CSV files used for training and testing in the [Data folder](Phase2-AI/Data/).
+
+#### [Experiments](Phase2-AI/Experiments/)
+
+We investigated learning dynamics, learned representations and neuron activation patterns. We also ran occlusion tests, revisited missing age estimates and continued training and evaluating the models.
+
+We wrote most of the experimental code ourselves, using AI occasionally for coding support. As we worked through the results, we refined the notebooks and adjusted the experiments.
+
+#### [Job inputs](Phase2-AI/job-input/) and [outputs](Phase2-AI/job-output/)
+
+Our local hardware could not handle training DeiT-Base, so we created a Dockerfile and ran the training job on Hugging Face. The input folder contains the training scripts and CSV files. The output folder contains the recorded training and validation results.
+
+#### [ViT dashboard](Phase2-AI/vit_dashboard/)
+
+[Dash_app.py](Phase2-AI/Dash_app.py) sits at the top level of `Phase2-AI` and launches the dashboard shown in our presentation. We used generative AI to write most of the dashboard code.
+
+The `vit_dashboard` folder contains the supporting scripts. Its local `images/` directory holds the images displayed in the dashboard.
+
+| Script | Purpose |
+| --- | --- |
+| [attention.py](Phase2-AI/vit_dashboard/attention.py) | Extracts attention maps and computes spatial moments to describe the center and spread of attention. |
+| [extract_neurons.py](Phase2-AI/vit_dashboard/extract_neurons.py) | Identifies the relevant network layers and extracts neuron activations. |
+| [gradients.py](Phase2-AI/vit_dashboard/gradients.py) | Computes gradient and Grad-CAM++ maps. |
+| [plot.py](Phase2-AI/vit_dashboard/plot.py) | Plots neuron activation patterns across the three models. |
+| [prepare.py](Phase2-AI/vit_dashboard/prepare.py) | Prepares the images, training history and activation data for use on another computer. |
+| [rebuild.py](Phase2-AI/vit_dashboard/rebuild.py) | Regenerates the dashboard data from the trained models and test images. |
+
+### [Phase2-NoAI](Phase2-NoAI/)
+
+This folder contains the [data tables](Phase2-NoAI/Data/) and [Jakub's Phase 2 visualizations](Phase2-NoAI/Jakub2Viz/). We kept the HaGRID 30K dataset, the team's best model, the other models we tested and their checkpoints locally. These files are excluded from the repository.
 
 Phase 1 - AI-assisted (Jakub, Albin)
 
