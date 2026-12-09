@@ -248,10 +248,5 @@
         "prompt": "How do the two gradient methods compare on correct vs incorrect images? The percentages alone are hard to interpret.",
         "answer summary": "The localization results were broken down by prediction outcome. For Base, the Gradient Magnitude peak fell inside the annotated box for 425 of 475 correct predictions and 14 of 24 errors.",
         "relevance/results": "The error group is small. A model can also predict the wrong gesture even when the peak falls inside the hand box."
-    },
-    "prompt51": {
-        "prompt": "All three views look like heatmaps. Where do CLS attention, Grad-CAM++ and Gradient Magnitude actually get their values from?",
-        "answer summary": "CLS attention averages the class token's attention to the patches across heads. Both gradient views use derivatives of the predicted class score with respect to intermediate features.",
-        "relevance/results": "These are different measurements. Base can have a high gradient localization rate and a weak association between its attention centroid and correctness at the same time."
     }
 }
