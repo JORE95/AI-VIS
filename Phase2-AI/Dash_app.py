@@ -3,7 +3,7 @@ import csv
 import os
 from pathlib import Path
 import numpy as np
-from dash import Dash, Input, Output, State, ctx, dcc, html
+from dash import Dash, Input, MATCH, Output, State, ctx, dcc, html
 import plotly.graph_objects as go
 from PIL import Image
 from io import BytesIO
@@ -40,6 +40,11 @@ SHAPES = {'Tiny': (192, 768, 3), 'Small': (384, 1536, 6), 'Base': (768, 3072, 12
 CLASSES = ('Call', 'Dislike', 'Fist', 'Four', 'Like')
 COLORS = ('#3268B1', '#CE6A24', '#14836A', '#C23E52', '#7F57B7')
 
+# Shared typography and neutral tones for the SVG and Plotly figures.
+INK, MUTED, GRID = '#302E2A', '#69655E', '#E7E3DC'
+ACCENT, POSITIVE, NEGATIVE = '#A44528', '#286E63', '#AC4533'
+FONT = 'Segoe UI, Helvetica Neue, Arial, sans-serif'
+
 
 def architecture_svg(model, image_id, prediction, confidence, layer):
     """Build a responsive diagram, with no external assets or requests."""
@@ -48,9 +53,9 @@ def architecture_svg(model, image_id, prediction, confidence, layer):
     prediction = str(prediction).capitalize()
     pred = CLASSES.index(prediction)
     image_uri = uri(photo(image_id))
-    ink, gray = '#102D43', '#496175'
-    teal, coral, white = '#007F84', '#D84350', '#FFFFFF'
-    steel = '#B9CFDD'
+    ink, gray, white = INK, MUTED, '#FFFFFF'
+    steel, arrows = '#CEC9BF', '#79746C'
+    projection, analyzed = '#635F58', ACCENT
     p = []
     add = p.append
 
@@ -72,11 +77,10 @@ def architecture_svg(model, image_id, prediction, confidence, layer):
     def dot(x, y, r, color, edge=white):
         add(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{color}" stroke="{edge}" stroke-width="1.7"/>')
 
-    def block(y, name, detail, line, fill, ident):
-        box(833, y, 637, 50, fill, '#3D5872', 9, 1.4, ident)
-        path(f'M850 {y+12}v26', line, 5)
-        text(870, y+25, name, 21, white, True, 'start')
-        text(1450, y+25, detail, 19, line, False, 'end')
+    def block(y, name, detail, ident):
+        box(833, y, 637, 50, white, steel, 7, 1.4, ident)
+        text(853, y+25, name, 21, ink, True, 'start')
+        text(1450, y+25, detail, 19, gray, False, 'end')
 
     add(f'<defs><image id="input" width="224" height="224" href="{image_uri}"/>'
         '<marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" '
@@ -90,30 +94,30 @@ def architecture_svg(model, image_id, prediction, confidence, layer):
             path(f'M486 {xx}L205 {yy}', COLORS[j], 1.65 if j == pred else 1.15,
                  opacity=.63 if j == pred else .22)
     for yy in inputs:
-        dot(486, yy, 7, teal)
+        dot(486, yy, 7, projection)
     for j, (name, yy) in enumerate(zip(CLASSES, outputs)):
         if j==pred:
             dot(205, yy, 18, COLORS[j]+'35')
         dot(205, yy, 10, COLORS[j])
         text(176, yy, name, 23, COLORS[j], j==pred, 'end')
     text(348, 268, f'Linear head   {hidden} → 5', 20, gray)
-    path('M800 104H508',teal,2.7,True,'cls')
-    text(645, 76, 'CLS token', 22, teal, True)
+    path('M780 104H508',arrows,2.7,True,'cls')
+    text(645, 76, 'CLS token', 22, ink, True)
     text(645, 131, f'{hidden} features', 19, gray)
     text(53, 317, f'{prediction}   {float(confidence):.1%}', 29, COLORS[pred], True, 'start')
     text(53, 348, 'Predicted gesture', 18, gray, False, 'start')
-    box(312, 300, 47, 39, '#274D70', '#52789A', 6)
+    box(312, 300, 47, 39, projection, projection, 6)
     text(335.5, 319, 'W₂', 21, white, True)
     text(375, 320, 'Projection', 19, ink, False, 'start')
-    box(502, 300, 47, 39, coral, '#C33646', 6)
+    box(502, 300, 47, 39, analyzed, analyzed, 6)
     text(525.5, 319, 'W₂', 21, white, True)
     text(565, 320, 'Analyzed W₂', 19, ink, False, 'start')
-    path('M50 384H705','#C9D7E1',1.5)
+    path('M50 384H705',steel,1.5)
     # Patches are crops from the image, never synthetic thumbnails.
     text(189, 439, 'Input image', 24, ink, True)
     text(551, 439, 'Image patches', 24, ink, True)
     for n in (3,2,1):
-        box(61-6*n,486-5*n,266,266,'#E7EFF4',steel,6)
+        box(61-6*n,486-5*n,266,266,'#F1EFE9',steel,6)
     box(55,480,278,278,white,steel,7,1.8,'image-frame')
     add('<use href="#input" transform="translate(62 487) scale(1.1785714)"/>')
     box(413,480,278,278,white,steel,7,1.8,'patch-frame')
@@ -123,32 +127,31 @@ def architecture_svg(model, image_id, prediction, confidence, layer):
                 f'viewBox="{16*x} {16*y} 16 16" overflow="hidden"><use href="#input"/></svg>')
     text(194,792,'224 × 224 × 3',21,gray)
     text(552,792,'196 patches of 16 × 16',21,gray)
-    path('M344 619H401',teal,2.7,True,'split')
-    path('M700 619H736V791H774',teal,2.6,True,'embed')
+    path('M344 619H401',arrows,2.7,True,'split')
+    path('M700 619H736V791H774',arrows,2.6,True,'embed')
     # Embedding and normalised output tokens
-    box(780,730,770,123,'#DFF3F1','#8AC8C6',14,1.8,'embedding')
-    text(805,757,'Patch embedding',23,teal,True,'start')
-    path('M805 777H1524','#A2D2CF',1.4)
+    box(780,730,770,123,'#FAF8F4',steel,12,1.6,'embedding')
+    text(805,757,'Patch embedding',23,ink,True,'start')
+    path('M805 777H1524',steel,1.4)
     text(805,801,'Linear projection  +  CLS token  +  Position embedding',23,ink,True,'start')
     text(805,832,f'197 tokens × {hidden} features',19,gray,False,'start')
-    path('M1150 729V693',teal,2.7,True,'enter')
-    box(780,36,770,96,'#E9EEF9','#AFBFDA',13,1.7,'tokens')
+    path('M1150 729V693',arrows,2.7,True,'enter')
+    box(780,36,770,96,'#FAF8F4',steel,12,1.6,'tokens')
     text(804,60,'Output tokens after LayerNorm',21,ink,True,'start')
     for idx, (x,w,t) in enumerate(((806,108,'CLS'),(935,115,'Patch 1'),(1070,115,'Patch 2'),
                                     (1205,115,'Patch 3'),(1390,135,'Patch 196'))):
-        box(x,79,w,37,teal if not idx else white,teal if not idx else '#A8BBD9',6)
-        text(x+w/2,97,t,18,white if not idx else '#465886',True)
+        box(x,79,w,37,projection if not idx else white,projection if not idx else steel,6)
+        text(x+w/2,97,t,18,white if not idx else gray,True)
     text(1355,96,'···',23,gray,True)
-    path('M1150 172V135','#587092',2.6,True,'exit')
+    path('M1150 172V135',arrows,2.6,True,'exit')
     # Repeated encoder structure and the twelve second MLP projections.
-    box(780,173,770,517,'#112D46','#112D46',21)
-    text(806,201,f'DeiT-{model} encoder',25,white,True,'start')
-    text(1522,201,'12 transformer blocks',20,'#BED3E1',False,'end','step')
-    path('M806 222H1524','#3E5F76',1.4)
-    arrows='#B9D2E0'
-    block(601,'Multi-head self-attention',f'LayerNorm  /  {heads} heads','#73DFC1','#17463F','attn')
-    block(499,'Linear expansion',f'LayerNorm  /  {hidden} → {mlp}','#A7CFFF','#204767','expand')
-    block(430,'GELU activation',f'{mlp:,} neurons','#FFD597','#443C32','gelu')
+    box(780,173,770,517,'#F1EFE9',steel,12)
+    text(806,201,f'DeiT-{model} encoder',25,ink,True,'start')
+    text(1522,201,'12 transformer blocks',20,gray,False,'end','step')
+    path('M806 222H1524',steel,1.4)
+    block(601,'Multi-head self-attention',f'LayerNorm  /  {heads} heads','attn')
+    block(499,'Linear expansion',f'LayerNorm  /  {hidden} → {mlp}','expand')
+    block(430,'GELU activation',f'{mlp:,} neurons','gelu')
     path('M1150 689V654',arrows,2,True,'attentionIn')
     path('M1150 601V590',arrows,1.7,True,'attentionOut')
     path('M1150 668H1515V575H1165',arrows,1.9,True,'skip1')
@@ -159,22 +162,22 @@ def architecture_svg(model, image_id, prediction, confidence, layer):
     path('M1150 273V260',arrows,1.7,True,'projectOut')
     path('M1150 231V175',arrows,2,True,'final')
     for yy in (245,575):
-        dot(1150,yy,13,'#24435F',arrows)
-        text(1150,yy-1,'+',21,white,True)
-    box(812,273,676,132,'#1A3A56','#4D7998',11,1.6,'proj')
-    text(830,298,'Linear projection by block',22,white,True,'start')
-    text(1469,298,f'{mlp} → {hidden}',21,'#ADD4FF',True,'end')
+        dot(1150,yy,13,white,arrows)
+        text(1150,yy-1,'+',21,ink,True)
+    box(812,273,676,132,white,steel,8,1.6,'proj')
+    text(830,298,'Linear projection by block',22,ink,True,'start')
+    text(1469,298,f'{mlp} → {hidden}',21,gray,True,'end')
     for idx in range(1,13):
         x=827+(idx-1)*54.5
         selected = idx in ANALYZED_LAYERS
-        text(x+23.5,327,f'L{idx}',16,white if selected else '#D6E6F3',selected)
+        text(x+23.5,327,f'L{idx}',17,analyzed if selected else gray,selected)
         if idx == layer:
-            box(x-3,341,53,51,'none',white,8,2.4,'focus-ring')
-        box(x,345,47,43,coral if selected else '#294E72',
-            '#FA7384' if selected else '#5A80A4',6,1.4)
-        text(x+23.5,366,'W₂',21,white if selected else '#E0EDFB',True)
+            box(x-3,341,53,51,'none',ink,8,2.6,'focus-ring')
+        fill = analyzed if selected else projection
+        box(x,345,47,43,fill,fill,5,1)
+        text(x+23.5,366,'W₂',21,white,True)
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 880" '
-           'font-family="Arial, sans-serif">' + ''.join(p) + '</svg>')
+           f'font-family="{FONT}">' + ''.join(p) + '</svg>')
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
 
 # 2. Neuron comparison
@@ -196,11 +199,8 @@ def build_neurons():
     DATA = json.loads((ROOT / 'data.json').read_text(encoding='utf-8'))
     NAMES = DATA['classes']
     MODELS = {m['name'].lower(): m for m in DATA['models']}
-    INK, MUTED, TEAL, GRID = '#102D43', '#496175', '#006F72', '#D6E3EB'
     BLUE_RED = ['#103967', '#266AAA', '#74ADCF', '#C0DBEC', '#F9F9F6',
                 '#F8CCB6', '#ED8976', '#C33946', '#811130']
-    COLORS = ['#3268B1', '#CE6A24', '#14836A', '#C23E52', '#7F57B7']
-    FONT = 'Arial, sans-serif'
     CONFIG = dict(displaylogo=False, displayModeBar='hover', responsive=True,
                   modeBarButtonsToRemove=['lasso2d', 'select2d', 'zoom2d', 'pan2d', 'autoScale2d',
                                           'zoomIn2d', 'zoomOut2d', 'resetScale2d'],
@@ -220,7 +220,7 @@ def build_neurons():
 
 
     def layout():
-        return html.Section([
+        comparison = [
             html.Div([
                 _toggle('Models', 'models', [('All', 'all'), ('Selected', 'focus')], 'all'),
                 _toggle('Layers', 'layers', [('All', 'all'), ('Selected', 'focus')], 'all'),
@@ -233,12 +233,13 @@ def build_neurons():
                             style={'minWidth':'155px'})])
             ], className='nr-controls'),
             html.Div([
-                html.Span('Mean activation · z-score'),
-                html.Div([html.Span('−2'), html.Div(className='nr-scale'), html.Span('+2 z')], className='nr-key')
+                html.Span('Mean activation (z-score)'),
+                html.Div([html.Span('−2'), html.Div(className='nr-scale'), html.Span('+2')], className='nr-key')
             ], className='nr-sub'),
             html.Div(html.Div(_graph('compare', 'activation_patterns'), id='nr-chart-size', className='nr-chart nr-wide'),
                      className='nr-scroll'),
-
+        ]
+        details = [
             html.Div([
                 html.H3(id='nr-context'),
                 html.Button('Reset selection', id='nr-reset', n_clicks=0, className='nr-reset')
@@ -254,7 +255,11 @@ def build_neurons():
                           _graph('pref', 'neuron_preferences')], className='nr-side'),
             ], className='nr-bottom'),
 
-        ],className='neurons')
+        ]
+        return html.Section([
+            fold_panel("neuron-comparison", "Class-selective neurons", comparison),
+            fold_panel("neuron-details", "Neuron details", details),
+        ], className="neurons")
 
 
     def _layer(m, l):
@@ -266,7 +271,7 @@ def build_neurons():
                           margin=dict(l=margin[0],r=margin[1],t=margin[2],b=margin[3]),
                           font=dict(family=FONT,size=13,color=INK), showlegend=False,
                           paper_bgcolor='white', plot_bgcolor='white', dragmode=False,
-                          hoverlabel=dict(bgcolor='#102D43',font=dict(color='white',family=FONT,size=13),
+                          hoverlabel=dict(bgcolor=INK,font=dict(color='white',family=FONT,size=13),
                                           bordercolor='white',align='left'))
         fig.update_xaxes(showgrid=False, zeroline=False, fixedrange=True)
         fig.update_yaxes(showgrid=False, zeroline=False, fixedrange=True)
@@ -326,11 +331,11 @@ def build_neurons():
                         xshift=px,yshift=py,text=label,showarrow=False,
                         font=dict(size=size,color=color,family=FONT),align='left')
                 note(0,1,f'<b>Layer {l}</b>','left',-1,31,14,INK)
-                note(1,1,f'Peak z  <b>{layer_data["score"]:.2f}</b>','right',1,31,13,TEAL)
+                note(1,1,f'Peak z  <b>{layer_data["score"]:.2f}</b>','right',1,31,13,ACCENT)
                 if j==0:
                     note(0,.5,'<b>'+m['name']+'</b>','left',-158,23,20,INK)
                     note(0,.5,f'{m["width"]:,} neurons','left',-158,-1,12,MUTED)
-                    note(0,.5,f'{m["correct"]/DATA["n"]:.1%} correct','left',-158,-21,12,TEAL)
+                    note(0,.5,f'{m["correct"]/DATA["n"]:.1%} correct','left',-158,-21,12,POSITIVE)
         return fig
 
     def spatial(rows, selected=None):
@@ -358,7 +363,7 @@ def build_neurons():
             if selected==obj['id']: label='<b>'+label+'</b>'
             fig.update_yaxes(row=k+1,col=1,range=[13.5,-.5],tickvals=[6.5],
                              ticktext=[label],ticks='',ticklabelstandoff=6,
-                             tickfont=dict(size=12,color=TEAL if selected==obj['id'] else INK))
+                             tickfont=dict(size=12,color=ACCENT if selected==obj['id'] else INK))
             suffix=str(k+1) if k else ''
             for j in range(1,5):
                 fig.add_shape(type='line',xref='x'+suffix,yref='y'+suffix+' domain',
@@ -379,7 +384,7 @@ def build_neurons():
         fig.update_yaxes(range=[0,max(counts)*1.25],title_text="Neurons",title_font_size=12,
                          gridcolor=GRID,showgrid=True,ticks='')
         fig.update_xaxes(ticks='',tickangle=0,tickfont=dict(size=12))
-        fig.add_hline(y=m["width"]/5,line_dash='dash',line_color='#324D5F',line_width=1.5,layer='below')
+        fig.add_hline(y=m["width"]/5,line_dash='dash',line_color=MUTED,line_width=1.5,layer='below')
         fig.add_annotation(x=1,y=1,xref='paper',yref='paper',xanchor='right',yanchor='bottom',
                            text='Uniform distribution · 20%',showarrow=False,
                            font=dict(color=MUTED,size=11))
@@ -447,7 +452,6 @@ def build_grad_view():
     import plotly.graph_objects as go
 
 
-    INK, MUTED, TEAL, CORAL = "#102D43", "#496175", "#097A71", "#CE6656"
     GESTURES = ("Call", "Dislike", "Fist", "Four", "Like")
     DIAGONAL = np.hypot(224, 224)
     FLEX = {"display": "flex", "alignItems": "center", "gap": "12px", "flexWrap": "wrap"}
@@ -507,11 +511,94 @@ def build_grad_view():
         return out
 
 
+    def _density_peaks(fields):
+        """Match gradients.py: bilinear resize to 224², then a valid 15² mean filter."""
+        side, window = 224, 15
+        patches = fields.shape[-1]
+        # A separable filter lets us combine resizing and averaging in one
+        # matrix per axis, without adding torch to the dashboard dependencies.
+        coords = ((np.arange(side) + .5) * patches / side - .5).clip(0, patches - 1)
+        linear = np.maximum(0, 1 - np.abs(coords[:, None] - np.arange(patches)))
+        weights = np.lib.stride_tricks.sliding_window_view(linear, window, axis=0).mean(-1)
+        peaks = np.empty((len(fields), 2), dtype=float)
+        for i, field in enumerate(fields):
+            density = weights @ field @ weights.T
+            y, x = np.unravel_index(density.argmax(), density.shape)
+            peaks[i] = x + window // 2, y + window // 2
+        return peaks
+
+
+    @lru_cache(maxsize=3)
+    def _localization_counts(model):
+        data = _load(model)
+        boxes = data["bbox"]
+        valid = np.isfinite(boxes).all(axis=1)
+        correct = data["pred"] == data["truth"]
+        low = boxes[:, :2]
+        high = low + boxes[:, 2:]
+
+        def hits(points):
+            return ((low <= points) & (points <= high)).all(axis=1)
+
+        def count(inside, mask):
+            return int((inside & mask).sum()), int(mask.sum())
+
+        cam = data["cam"].mean(axis=1, dtype=np.float64)
+        cam_hits = hits(_density_peaks(cam)) & (np.ptp(cam, axis=(1, 2)) > 0)
+        gradient_hits = hits(data["peak"])
+        return {
+            "cam": count(cam_hits, valid),
+            "magnitude": count(gradient_hits, valid),
+            "correct": count(gradient_hits, valid & correct),
+            "incorrect": count(gradient_hits, valid & ~correct),
+        }
+
+
+    def _hit_chart(view):
+        counts = [_localization_counts(model) for model in SIZES]
+        if view == "methods":
+            series = [("cam", "Grad-CAM++", "#46658D"), ("magnitude", "Gradient magnitude", POSITIVE)]
+            title = "How often does the peak fall inside the hand box?"
+            totals = {row["magnitude"][1] for row in counts}
+            sample = f"{totals.pop()} annotated images per model" if len(totals) == 1 else "Annotated images only"
+            caption = f"{sample}. For both methods, we average the 12 layer maps before locating the peak."
+        else:
+            series = [("correct", "Correct", POSITIVE), ("incorrect", "Incorrect", NEGATIVE)]
+            title = "Hand localization by prediction outcome"
+            caption = ("Gradient magnitude"
+                       "among correct or incorrect predictions.")
+
+        fig = go.Figure()
+        for key, label, color in series:
+            pairs = [row[key] for row in counts]
+            fig.add_bar(
+                name=label, x=[f"DeiT-{m}" for m in SIZES], marker_color=color,
+                y=[hits / total if total else None for hits, total in pairs],
+                customdata=pairs, textposition="outside", textangle=0, cliponaxis=False,
+                text=[f"<b>{hits/total:.1%}</b><br>{hits}/{total}" if total else "" for hits, total in pairs],
+                textfont=dict(size=13, color=INK),
+                hovertemplate=("<b>%{x} · %{fullData.name}</b><br>Peak inside hand box: %{y:.1%}"
+                               "<br>%{customdata[0]} of %{customdata[1]} images<extra></extra>"),
+            )
+        fig.update_layout(
+            template="none", autosize=True, barmode="group", bargap=.26, bargroupgap=.07,
+            paper_bgcolor="white", plot_bgcolor="white", margin=dict(l=72, r=10, t=30, b=78),
+            font=dict(family=FONT, size=13, color=INK),
+            legend=dict(orientation="h", x=.5, xanchor="center", y=-.12, yanchor="top"),
+            xaxis=dict(fixedrange=True, showgrid=False, tickangle=0),
+            yaxis=dict(range=[0, 1], dtick=.2, tickformat=".0%", fixedrange=True,
+                       title=dict(text="Peaks inside the hand box", font=dict(size=12), standoff=8),
+                       gridcolor=GRID, zerolinecolor="#CEC9BF", tickfont=dict(color=MUTED)),
+            hoverlabel=dict(bgcolor="white", bordercolor=MUTED, font=dict(family=FONT, color=INK)),
+        )
+        return fig, title, caption
+
+
     def _figure(data):
         correct = data["pred"] == data["truth"]
         valid = np.isfinite(data["peak_dist"]) & np.isfinite(data["centroid_dist"])
         fig = go.Figure()
-        for title, mask, color in [("Incorrect", ~correct & valid, CORAL), ("Correct", correct & valid, TEAL)]:
+        for title, mask, color in [("Incorrect", ~correct & valid, NEGATIVE), ("Correct", correct & valid, POSITIVE)]:
             means = [float(data[key][mask].mean()) if mask.any() else np.nan
                      for key in ("peak_dist", "centroid_dist")]
             fig.add_bar(name=f"{title} · {mask.sum()}", x=["Density peak", "Gradient centroid"], y=means,
@@ -523,11 +610,11 @@ def build_grad_view():
         fig.update_layout(
             template="none", autosize=True, barmode="group", bargap=.32, bargroupgap=.05,
             paper_bgcolor="white", plot_bgcolor="white", margin=dict(l=52, r=12, t=20, b=70),
-            font=dict(family="Arial, sans-serif", size=13, color=INK),
+            font=dict(family=FONT, size=13, color=INK),
             legend=dict(orientation="h", x=.5, xanchor="center", y=-.085, yanchor="top"),
             xaxis=dict(fixedrange=True, showgrid=False, tickfont=dict(size=13)),
-            yaxis=dict(range=[0, ymax*1.3], title="Mean distance (px)", gridcolor="#E3EBF0",
-                       zerolinecolor="#B7CAD6", fixedrange=True, tickfont=dict(color=MUTED)),
+            yaxis=dict(range=[0, ymax*1.3], title="Mean distance (px)", gridcolor=GRID,
+                       zerolinecolor="#CEC9BF", fixedrange=True, tickfont=dict(color=MUTED)),
         )
         return fig
 
@@ -544,14 +631,14 @@ def build_grad_view():
         parts = [
             html.P([f"Image #{i:03d}  ·  True gesture {truth}  ·  ",
                     html.Strong(f"{model} predicts {pred} ({data['confidence'][i]:.1%})",
-                                style={"color": TEAL if truth == pred else CORAL})], style=SMALL),
+                                style={"color": POSITIVE if truth == pred else NEGATIVE})], style=SMALL),
             html.Img(src=uri(overlay), alt=f"Mean gradient across 12 layers for image #{i:03d}",
                      style=PHOTO),
         ]
         maximum = float(_enlarge(data["avg"][i]).max())
         parts.append(html.Div([html.Span("Mean relative magnitude"), html.Span("0"),
                                html.Span(style={"height": "9px", "flex": "1", "minWidth": "62px",
-                                                "border": "1px solid #D6E3EB", "borderRadius": "2px",
+                                                "border": "1px solid " + GRID, "borderRadius": "2px",
                                                 "background": "linear-gradient(90deg,black,#f00 36.5%,#ff0 74.6%,white)"}),
                                html.Span(f"{maximum:.4f}")], style={**FLEX, **SMALL, "margin": "8px 0 0"}))
         has_box = np.isfinite(data["bbox"][i]).all()
@@ -582,32 +669,39 @@ def build_grad_view():
 
 
     def layout():
+        overview = html.Div([
+            html.Div([
+                html.H3(id="gr-title"),
+                switch("gr-view", [("Method comparison", "methods"),
+                                   ("Prediction correctness", "outcome"),
+                                   ("Distance", "distance")], "methods"),
+                html.P(id="gr-caption", style=SMALL),
+                html.Div(dcc.Graph(id="gr-bars", responsive=True,
+                            config={"displaylogo": False, "displayModeBar": "hover",
+                                    "toImageButtonOptions": {"filename": "gradient_localization", "scale": 3}}),
+                         className="gr-plot"),
+                html.Div("The peak is the center of the 15 × 15 px region with the highest mean value.",
+                         className="muted gr-peak-note"),
+            ], className="card gr-outcome"),
+            html.Div([
+                html.H3("Gradient magnitude · 12-layer mean"),
+                html.Div(id="gr-sample"),
+            ], id="gr-example", className="card gr-image", hidden=True),
+        ], className="gr-overview")
+        mode = dcc.RadioItems(id="gr-mode", value="cam", inline=True, className="seg",
+                              options=[{"label": "Grad-CAM++", "value": "cam"},
+                                       {"label": "Gradient magnitude", "value": "maps"}])
+        layers = [
+            html.Div([
+                html.Span("Low"), html.Span(style={
+                    "height": "9px", "width": "108px", "borderRadius": "2px",
+                    "background": "linear-gradient(90deg,#000080,#0055ff,#02e8ff,#95ff67,#ffbd00,#e50000,#800000)"}),
+                html.Span("High")], style={**FLEX, **SMALL, "margin": "12px 0 18px"}),
+            html.Div(id="gr-grid", className="grid12"),
+        ]
         return html.Section([
-            html.Div([
-                html.Div([html.H3("Gradient localization · 12 layers"), html.Div(id="gr-sample")], className="card gr-image"),
-                html.Div([
-                    html.H3("Distance by prediction outcome"),
-                    html.P(id="gr-caption", style=SMALL),
-                    html.Div(dcc.Graph(id="gr-bars", responsive=True,
-                                config={"displaylogo": False, "displayModeBar": "hover",
-                                        "toImageButtonOptions": {"filename": "gradient_localization", "scale": 3}}),
-                             className="gr-plot"),
-                ], className="card gr-outcome"),
-            ], className="gr-overview"),
-            html.Div([
-                html.Div([html.H3("Layer maps", style={"margin": 0}),
-                          dcc.RadioItems(id="gr-mode", value="cam", inline=True, className="seg",
-                                         options=[{"label": "Grad-CAM++", "value": "cam"},
-                                                  {"label": "Gradient magnitude", "value": "maps"}])],
-                         style={**FLEX, "justifyContent": "space-between"}),
-                html.Div([
-                          html.Span("Low"), html.Span(style={
-                              "height": "9px", "width": "108px", "borderRadius": "2px",
-                              "background": "linear-gradient(90deg,#000080,#0055ff,#02e8ff,#95ff67,#ffbd00,#e50000,#800000)"}),
-                          html.Span("High")], style={**FLEX, **SMALL, "margin": "12px 0 18px"}),
-                html.Div(id="gr-grid", className="grid12"),
-
-            ], className="card"),
+            fold_panel("gradient-overview", "Gradient overview", overview, row=True),
+            fold_panel("gradient-layers", "Layer maps", layers, mode),
         ], className="gradient-view")
 
 
@@ -618,11 +712,18 @@ def build_grad_view():
             data, i = _load(model), int(image_id or 0)
             return _sample(data, i, model), _tiles(data, i, metric)
 
-        @app.callback(Output("gr-bars", "figure"), Output("gr-caption", "children"), Input("model", "value"))
-        def render_summary(model):
+        @app.callback(Output("gr-bars", "figure"), Output("gr-title", "children"),
+                      Output("gr-caption", "children"), Output("gr-example", "hidden"),
+                      Input("model", "value"), Input("gr-view", "value"))
+        def render_summary(model, view):
+            if view != "distance":
+                return (*_hit_chart(view), True)
             data = _load(model)
             valid = np.isfinite(data["peak_dist"]).sum()
-            return _figure(data), f"DeiT-{model}  ·  {valid} of {len(data['truth'])} test images with a gesture box"
+            caption = (f"DeiT-{model} · {valid} of {len(data['truth'])} test images with a gesture box. "
+                       "We average gradient magnitude across 12 layers, then measure the distance from the "
+                       "peak and centroid to the center of the hand box. Percentages refer to the image diagonal.")
+            return _figure(data), "Gradient magnitude · Distance by prediction outcome", caption, False
 
     return layout, register
 
@@ -645,8 +746,6 @@ def build_attn_view():
     MODELS = ("Base", "Small", "Tiny")
     LAYERS = list(range(1, 13))
     GESTURES = ("Call", "Dislike", "Fist", "Four", "Like")
-    INK, TEAL, MUTED, GRID = "#102D43", "#006F72", "#496175", "#DDE7EE"
-    BLUE, RUST = "#1961A8", "#BE561F"
     CFG = dict(displaylogo=False, responsive=True, displayModeBar="hover",
                modeBarButtonsToRemove=["select2d", "lasso2d"],
                toImageButtonOptions={"scale": 3, "format": "png"})
@@ -718,14 +817,14 @@ def build_attn_view():
             else:
                 caption = f"Peak patch weight  {r['maps'][i, j].max():.2%}"
             cards.append(html.Div([
-                html.Div([html.Strong(title), html.Span("Closest", style={"color": TEAL, "fontWeight": 700})
+                html.Div([html.Strong(title), html.Span("Closest", style={"color": POSITIVE, "fontWeight": 700})
                           if j == closest else None], style={**FLEX, "fontSize": "14px", "marginBottom": "8px"}),
                 html.Img(src=_overlay(image, r, i, j, mode), alt=f"DeiT-{model}, {title}, {mode}. {caption}",
                          style={"width": "100%", "aspectRatio": "1", "display": "block", "borderRadius": "6px"}),
                 html.Div(caption, className="muted", style={"fontSize": "12px", "marginTop": "8px"})
             ], style={"padding": "9px", "borderRadius": "10px", "minWidth": 0,
-                      "border": "1px solid " + (TEAL if j == closest else GRID),
-                      "background": "#F0FAF8" if j == closest else "#FAFCFE"}))
+                      "border": "1px solid " + (POSITIVE if j == closest else GRID),
+                      "background": "#EEF6F2" if j == closest else "#FCFBF8"}))
         return cards
 
 
@@ -757,7 +856,7 @@ def build_attn_view():
                 fig.add_annotation(x=layer, y=name, text=f"{r:.3f}", showarrow=False,
                                    font=dict(color="white" if abs(r) > .75 * extent else INK, size=13))
         fig.update_layout(height=197, margin=dict(t=32, b=4, l=92, r=4), template="plotly_white",
-                          font=dict(color=INK, family="Arial, sans-serif"), dragmode=False)
+                          font=dict(color=INK, family=FONT), dragmode=False)
         fig.update_xaxes(side="top", tickmode="array", tickvals=LAYERS, fixedrange=True, showgrid=False)
         fig.update_yaxes(autorange="reversed", fixedrange=True, showgrid=False, ticksuffix="  ")
         return fig
@@ -771,7 +870,7 @@ def build_attn_view():
                 label = ("Correct", "Incorrect")[k]
                 fig.add_trace(go.Scatter(
                     x=LAYERS, y=g[row].tolist(), name=label, mode="lines+markers",
-                    line=dict(color=(BLUE, RUST)[k], dash=("solid", "dash")[k], width=2.3),
+                    line=dict(color=(POSITIVE, NEGATIVE)[k], dash=("solid", "dash")[k], width=2.3),
                     marker=dict(size=7, symbol=("circle", "square")[k]), legendgroup=label,
                     showlegend=(row == 1), hovertemplate=label+" · L%{x}<br>%{y:.2f} "+
                     ("px" if row == 1 else "px²")+"<extra></extra>"), row=row, col=1)
@@ -781,7 +880,7 @@ def build_attn_view():
         fig.update_xaxes(title_text="Transformer layer", title_font_size=12, row=2, col=1)
         fig.update_layout(height=440, autosize=True, template="plotly_white",
                           margin=dict(t=42, b=49, l=62, r=13),
-                          font=dict(family="Arial, sans-serif", color=INK, size=11),
+                          font=dict(family=FONT, color=INK, size=12),
                           legend=dict(orientation="h", x=.5, xanchor="center", y=1.02, yanchor="bottom"),
                           hovermode="x unified")
         return dcc.Graph(figure=fig, className="attn-lines",
@@ -798,28 +897,26 @@ def build_attn_view():
                 html.Div(f"{groups[0][0]} correct  ·  {groups[1][0]} incorrect", className="muted"),
                 _lines(model, groups)
             ], style={"minWidth": 0, "textAlign": "center"}))
-        return html.Section([
-            html.H2("Attention proximity and prediction correctness"),
+        return fold_panel("attn-comparison", "Attention proximity and prediction correctness", [
             html.Div(
                 dcc.Graph(figure=_heatmap(), config=CFG, id="attn-correlation",
                           style={"minWidth": "805px", "height": "197px"}),
                 style={"overflowX": "auto"}),
             html.Div(panels, className="attn-models")
-        ], className="card", id="attn-comparison")
+        ])
 
 
     def layout():
+        mode = dcc.RadioItems(id="attn-mode", className="seg", inline=True, value="cls",
+                              options=[{"label": "CLS attention", "value": "cls"},
+                                       {"label": "Gaussian density", "value": "density"}])
         return html.Div([
             _comparison(),
-            html.Section([
-                html.Div([html.H2("Attention across transformer layers", style={"margin": 0}),
-                          dcc.RadioItems(id="attn-mode", className="seg", inline=True, value="cls",
-                                         options=[{"label": "CLS attention", "value": "cls"},
-                                                  {"label": "Gaussian density", "value": "density"}])], style=FLEX),
+            fold_panel("attn-images", "Attention across transformer layers", [
                 html.Div(id="attn-meta", className="muted", style={"margin": "9px 0 12px"}),
                 html.Div(id="attn-key", style={"fontSize": "13px"}),
-                html.Div(id="attn-grid", className="grid12")
-            ], className="card", id="attn-images")
+                html.Div(id="attn-grid", className="grid12"),
+            ], mode),
         ], className="attention-view")
 
 
@@ -851,143 +948,247 @@ def build_attn_view():
 
 STYLE = r"""
 *{box-sizing:border-box}
-:root{--ink:#112f46;--muted:#546e80;--teal:#00767b;--rule:#d8e4ea;--wash:#edf4f6;--nav:#102c43}
-
-body{margin:0;color:var(--ink);font:15px/1.45 "Segoe UI",Arial,sans-serif;background:#f0f5f7;font-variant-numeric:tabular-nums}
-button,input{font:inherit}button,summary{cursor:pointer}a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
-
-/* The header, architecture, tabs and plots use the same centered grid. */
-:root{--content-width:1280px;--gutter:5vw;--gap:20px;--inset:24px}
-.frame{width:min(var(--content-width),calc(100% - 2 * var(--gutter)));margin-inline:auto}
-main.frame{padding-block:var(--gap)}
-#content,.gradient-view,.attention-view{min-width:0}
-.gradient-view,.attention-view{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
-header{background:#102c43;color:white}
-.header-in,.brand,.dataset,.split,footer,.navbar{display:flex;align-items:center;justify-content:space-between}
-.header-in{min-height:64px}.brand{gap:13px}.brand-sub{font-size:15px;color:#a6c8d6;border-left:1px solid #416278;padding-left:15px}
-.mark{display:grid;grid-template-columns:repeat(2,11px);gap:3px;transform:rotate(-8deg)}
-.mark i{height:11px;background:#67ded0;border-radius:2px}.mark i:nth-child(2){background:#ffa199}.mark i:nth-child(3){opacity:.58}
-h1,h2,h3,h4{line-height:1.2;color:var(--ink);font-weight:650;letter-spacing:-.025em;margin:0 0 10px}
-h1{font-size:23px;margin:0;color:white}h2{font-size:23px}h3{font-size:19px}h4{font-size:16px}
-.dataset{gap:20px;font-size:13px;color:#c5dbe5}.dataset b{color:#8ce2da}
-p{margin:7px 0 14px}.muted,footer{font-size:13px;color:var(--muted)}
-.overview,.card{border:1px solid var(--rule);background:white;border-radius:14px;box-shadow:0 2px 6px #143b5310;min-width:0}
-.overview{display:grid;grid-template-columns:clamp(248px,21%,280px) minmax(0,1fr);margin:0 0 6px}
-.diagram-wrap{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;border-radius:inherit;background:white}
+:root{
+  --ink:#302e2a; --muted:#69655e; --accent:#a44528; --tint:#f8eae2;
+  --paper:#f8f7f3; --panel:#fcfbf8; --rule:#e1ded6; --stroke:#cdc9c0; --wash:#eeece6;
+  --serif:Georgia,"Times New Roman",serif;
+  --gutter:clamp(20px,4vw,70px); --gap:20px; --inset:24px;
+}
+body{
+  margin:0; color:var(--ink); background:var(--paper);
+  font:15px/1.45 "Segoe UI","Helvetica Neue",Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  --Dash-Stroke-Strong:var(--stroke); --Dash-Fill-Interactive-Strong:var(--accent);
+  --Dash-Fill-Interactive-Weak:var(--tint); --Dash-Text-Strong:var(--ink);
+  --Dash-Text-Weak:var(--muted); --Dash-Fill-Inverse-Strong:#fff;
+}
+button,input{font:inherit}
+button,summary{cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3,h4{color:var(--ink);margin:0 0 10px;line-height:1.2}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.025em}
+h1{font-size:clamp(26px,2.4vw,34px);margin:0}
+h2{font-size:26px}
+h3{font-size:22px}
+h4{font-size:16px;font-weight:600}
+p{margin:7px 0 14px}
+.muted,footer{font-size:13px;color:var(--muted)}
+.frame{width:min(1280px,calc(100% - 2 * var(--gutter)));margin-inline:auto}
+main.frame{padding-bottom:var(--gap)}
+.header-in,.page-title,.dataset,.split,footer,.navbar,.sidebar-bottom{
+  display:flex;align-items:center;justify-content:space-between;
+}
+.header-in{min-height:80px;gap:12px}
+.page-title{gap:16px}
+.model-family{padding-left:16px;border-left:1px solid var(--stroke);color:var(--muted);font-size:16px}
+.dataset{font-size:14px;color:var(--muted);gap:16px}
+.dataset b{font-weight:600;color:var(--ink)}
+.dataset span{border-left:1px solid var(--stroke);padding-left:16px;line-height:1.1}
+.overview,.card{border:1px solid var(--rule);background:white;border-radius:12px;min-width:0}
+.overview{display:grid;grid-template-columns:clamp(262px,22%,282px) minmax(0,1fr)}
+.diagram-wrap{display:flex;align-items:center;min-width:0;overflow:auto;border-radius:inherit}
 .diagram{width:100%;height:auto;display:block;aspect-ratio:1600/880}
-.sidebar{display:flex;flex-direction:column;justify-content:space-between;min-width:0;gap:14px;padding:20px;border-right:1px solid var(--rule)}
-.eyebrow{font-weight:700;font-size:11px;color:var(--teal);letter-spacing:.13em;text-transform:uppercase}
-.sidebar h2{margin:4px 0 0;font-size:24px}
-.sidebar label,.pred .split{display:block;color:var(--muted);font-size:13px;font-weight:600;margin:0 0 7px}
-
-.sidebar-bottom{display:flex;align-items:center;justify-content:space-between}
+.sidebar{
+  display:flex;flex-direction:column;justify-content:space-between;min-width:0;gap:14px;
+  padding:20px 21px;background:var(--panel);border-right:1px solid var(--rule);border-radius:12px 0 0 12px;
+}
+.sidebar>div>label,.nr-label,.pred .split{
+  display:block;color:var(--muted);font-size:13px;font-weight:600;margin:0 0 6px;
+}
 .sidebar .seg{width:100%}
 
-#image-id{position:relative;z-index:25}
-.attn-models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin-top:var(--gap);padding-top:var(--gap);border-top:1px solid var(--rule)}
+/* Radio groups share the same selection and keyboard focus states. */
+.seg,.nr-switch,.nav-choices{display:flex;align-items:center}
+.seg,.nr-switch{gap:2px;padding:3px;background:var(--wash);border-radius:8px;max-width:100%;width:fit-content}
+.seg label,.nr-switch label,.nav-choices label{
+  cursor:pointer;position:relative;text-align:center;white-space:nowrap;display:block!important;
+  font-weight:600;line-height:1.45;color:var(--muted);transition:background .15s,color .15s;
+}
+.seg label,.nr-switch label{flex:1;padding:6px 12px;font-size:13px;border-radius:6px;margin:0}
+:is(.seg,.nr-switch) label:not(:has(input:checked)):hover{background:#ffffffb3;color:var(--ink)}
+/* Dash 4 wraps radio text in spans and applies its own selected/hover color. */
+:is(.seg,.nr-switch) label:has(input:checked){
+  background:var(--accent)!important;transition:none;
+}
+:is(.seg,.nr-switch) label:has(input:checked),
+:is(.seg,.nr-switch) label:has(input:checked) span{
+  color:#fff!important;-webkit-text-fill-color:#fff;transition:none;
+}
+.seg input,.nav-choices input,.nr-switch input{position:absolute;width:1px;height:1px;opacity:0}
+label:has(input:focus-visible),button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stepper{display:grid;align-items:center;grid-template-columns:32px minmax(0,1fr) 32px;gap:5px;font-size:14px}
+.stepper :is(#prev,#next),.nr-reset{
+  border:1px solid var(--stroke);border-radius:7px;color:var(--ink);background:white;height:37px;
+}
+.stepper :is(#prev,#next){font:22px/1 Arial,sans-serif;padding:0 0 3px}
+.nr-reset{font-size:13px;font-weight:600;padding:6px 13px}
+.stepper :is(#prev,#next):hover,.nr-reset:hover{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+#image-id{position:relative;z-index:25;min-width:0}
+#image-id .dash-dropdown-trigger{padding-inline:8px;grid-template-columns:minmax(0,1fr) auto}
+#nr-gesture{font-size:14px}
+body .dash-dropdown,.Select-control{border-color:var(--stroke);border-radius:7px;min-height:37px}
+body .Select.is-focused>.Select-control{border-color:var(--accent);box-shadow:none}
+body .VirtualizedSelectFocusedOption{background:var(--tint)}
+.pred,.sidebar-bottom{border-top:1px solid var(--rule);padding-top:12px}
+.pred .split{display:flex;gap:5px}
+.pred .split span{color:var(--ink);font-weight:500}
+.guess{
+  display:grid;align-items:center;grid-template-columns:1fr 1.14fr 1fr 14px;gap:5px;
+  font-size:13px;padding:7px;border-radius:5px;
+}
+.guess span:nth-child(3),.guess strong{text-align:right}
+.guess strong{font-size:15px;line-height:1}
+.guess.active{background:var(--tint)}
+.guess.active span:first-child{color:var(--accent);font-weight:600}
+.ok{color:#286e63}.miss{color:#ac4533}
+.sidebar-bottom{font-size:14px;color:var(--muted)}
+.sidebar-bottom b{font-size:22px;line-height:1.2;letter-spacing:-.03em;color:var(--ink);font-weight:600}
+
+.navbar{
+  position:sticky;top:0;z-index:20;background:var(--paper);margin:4px 0 var(--gap);
+  border-bottom:1px solid var(--stroke);
+}
+.nav-choices{gap:28px}
+.nav-choices label{padding:16px 0 13px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.nav-choices label:hover{color:var(--ink)}
+.nav-choices label:has(input:checked){border-bottom-color:var(--accent);color:var(--accent)}
+.navbar a{color:var(--muted);font-size:13px;font-weight:500}
+.navbar a:hover{color:var(--accent)}
+#content,.gradient-view,.attention-view{min-width:0}
+.gradient-view,.attention-view{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+.card{padding:var(--inset);margin:0}
+.split{gap:12px;flex-wrap:wrap}
+.split h2,.split h3{margin:0}
+footer{padding:var(--gap) 0 0;gap:12px;flex-wrap:wrap}
+
+/* Neuron comparison */
+.nr-controls,.nr-heading,.nr-sub,.nr-key{display:flex;align-items:center}
+.nr-controls{flex-wrap:wrap;gap:14px var(--inset);padding:8px 0 var(--gap)}
+.nr-sub,.nr-heading{justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.nr-sub{font-size:13px;line-height:1.5;color:var(--muted);border-top:1px solid var(--rule);padding-top:14px}
+.nr-key{gap:8px;white-space:nowrap;font-size:12px;color:var(--muted)}
+.nr-scale,.nr-viridis{width:154px;height:10px;background:linear-gradient(90deg,#103967,#266aaa,#74adcf,#c0dbec,#f9f9f6,#f8ccb6,#ed8976,#c33946,#811130)}
+.nr-viridis{background:linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725);width:60%}
+.nr-vkey{justify-content:center;gap:10px;margin:6px 0 0 45px}
+.nr-chart{min-width:510px}.nr-wide{min-width:930px}
+.nr-scroll{overflow-x:auto;min-width:0;max-width:100%}
+.nr-graph{max-width:100%;min-width:0}
+.nr-side h4{margin-bottom:4px}
+.nr-bottom{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--inset);align-items:start}
+.nr-side{min-width:0}
+
+/* Gradient and attention views */
+.gr-overview{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:var(--gap)}
+.gr-overview:has(>.gr-image[hidden]){grid-template-columns:minmax(0,1fr)}
+.gr-outcome{display:flex;flex-direction:column}
+.gr-outcome h3{margin-bottom:14px}
+#gr-view{width:100%;margin-bottom:6px}
+#gr-view label{display:flex!important;align-items:center;justify-content:center;white-space:normal;padding-inline:8px}
+.gr-peak-note{border-top:1px solid var(--rule);padding-top:10px;margin-top:8px}
+.gr-plot{position:relative;min-width:0;min-height:360px;flex:1}
+#gr-bars{position:absolute;inset:0;width:100%;height:100%}
+#gr-sample img{aspect-ratio:1;object-fit:contain}
+.attn-models{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);
+  margin-top:var(--gap);padding-top:var(--gap);border-top:1px solid var(--rule);
+}
 .attn-models>div{min-width:0}
 .attn-models .muted{margin:2px 0 4px}
 .attn-lines{height:440px;min-height:440px;width:100%}
 #attn-key:not(:empty){margin-bottom:14px}
-.seg,.nav-choices{display:flex;align-items:center}
-.seg{gap:3px;padding:3px;background:var(--wash);border-radius:8px;max-width:100%;width:fit-content}
-
-.seg label,.nav-choices label{cursor:pointer;position:relative;text-align:center;white-space:nowrap;display:block!important;font-weight:600;line-height:1.45;transition:background .16s}
-.seg label{flex:1;padding:7px 12px;color:#405d70;font-size:13px;border-radius:6px;margin:0}
-.seg label:has(input:checked){color:white;background:var(--teal);box-shadow:0 2px 4px #00767b16}
-.seg input,.nav-choices input{position:absolute;width:1px;height:1px;opacity:0}
-.seg label:has(input:focus-visible),.nav-choices label:has(input:focus-visible),button:focus-visible{outline:2px solid #dd772f}
-.stepper{display:grid;align-items:center;grid-template-columns:31px minmax(0,1fr) 31px;gap:5px;font:14px Arial}
-.stepper button{border:1px solid #ccdae1;border-radius:6px;color:var(--teal);font-size:22px;background:white;height:36px}
-.stepper button:hover{background:#e8f4f3}
-.Select-control{border-color:#cddae2!important;border-radius:6px!important}
-.pred{border-top:1px solid var(--rule);padding-top:14px}
-.pred .split{display:flex;gap:5px}.pred .split span{color:var(--teal);font-weight:500}
-.guess{display:grid;align-items:center;grid-template-columns:1fr 1.14fr 1fr 14px;font-size:13px;padding:8px 7px;gap:5px;border-radius:5px}
-.guess span:nth-child(3){text-align:right}.guess.active{background:#e9f5f5;color:#045d62}.guess strong{text-align:right;font-size:15px;line-height:1}
-.ok{color:#00836f}.miss{color:#c63845}
-.sidebar-bottom{border-top:1px solid var(--rule);padding-top:11px;font-size:14px;color:var(--muted)}.sidebar-bottom b{font-size:20px;color:var(--ink)}
-.navbar{position:sticky;top:0;z-index:20;background:#f0f5f7;margin:0 0 var(--gap);padding:0;border-bottom:1px solid #cadbe3}
-.nav-choices{gap:26px}.nav-choices label{padding:15px 0 13px;color:var(--muted);border-bottom:3px solid transparent}
-.nav-choices label:has(input:checked){border-bottom-color:var(--teal);color:var(--teal)}
-.nav-choices label:hover{color:var(--ink)}
-.navbar a{color:var(--muted);font-size:13px;font-weight:600}
-.card{padding:var(--inset);margin:0}
-.gr-overview{display:grid;grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr);gap:var(--gap)}
-.gr-outcome{display:flex;flex-direction:column}.gr-outcome h3{margin-bottom:4px}
-.gr-plot{position:relative;min-width:0;min-height:360px;flex:1}
-#gr-bars{position:absolute;inset:0;width:100%;height:100%}
-#gr-sample img{aspect-ratio:1;object-fit:contain}
-@media(max-width:940px){
-  .gr-overview{grid-template-columns:minmax(0,1fr)}
-  .gr-image h3,#gr-sample{max-width:430px;margin-inline:auto}
-  .gr-plot{min-height:clamp(365px,55vw,480px)}
-}
-.split{gap:12px;flex-wrap:wrap}.split h2,.split h3{margin:0}
 .grid12{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap) 16px;text-align:center}
-
 .grid12 img{display:block;width:100%;height:auto;border-radius:6px;margin:6px 0}
 .grid12>*{min-width:0;margin:0}
-footer{padding:var(--gap) 0 0}
+
+/* Each heading controls one complete analysis row. */
+.fold-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fold-heading h2{flex:1 1 auto;min-width:0;margin:0}
+.fold-button{
+  display:flex;align-items:center;width:100%;gap:12px;color:inherit;text-align:left;
+  background:none;border:0;padding:4px 0;font:inherit;letter-spacing:inherit;border-radius:4px;
+}
+.fold-button::before{
+  content:"";width:8px;height:8px;flex:none;margin:0 4px 3px 3px;
+  border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.fold-button[aria-expanded="false"]::before{transform:rotate(-45deg);margin-bottom:0}
+.fold-button:hover{color:var(--accent)}
+.fold-heading:has(.fold-button[aria-expanded="false"])>:not(h2),
+.fold-heading:has(.fold-button[aria-expanded="false"])+.fold-body{display:none}
+.fold-heading:has(.fold-button[aria-expanded="true"]),.architecture>.fold-heading{margin-bottom:12px}
+.fold-panel:has(.fold-button[aria-expanded="false"]){padding-block:12px}
+.fold-row>.fold-heading h2,.architecture>.fold-heading h2{font-size:22px}
+.fold-row>.fold-heading:has(.fold-button[aria-expanded="false"]){padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.neurons{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+.nr-heading{padding:0 0 16px;margin:0;border:0}
+.nr-heading h3{margin:0;font:600 15px/1.45 "Segoe UI",Arial,sans-serif;letter-spacing:0}
+
+/* Keep model and layer visible. The hidden image picker retains its selection. */
+.architecture:has(.fold-button[aria-expanded="false"]) .overview{display:block}
+.architecture:has(.fold-button[aria-expanded="false"]) :is(.diagram-wrap,#image-picker,.pred,.sidebar-bottom){display:none}
+.architecture:has(.fold-button[aria-expanded="false"]) .sidebar{
+  display:grid;border:0;border-radius:inherit;padding-block:12px;align-items:end;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);
+}
+
 @media(max-width:1240px){
-:root{--gutter:3.5vw;--gap:16px;--inset:20px}
-.sidebar{padding:16px;gap:10px}
+  :root{--gutter:3vw;--gap:16px;--inset:20px}
+  .sidebar{padding:16px;gap:10px}
+  .header-in{min-height:70px}
 }
 @media(max-width:1150px){
-:root{--gutter:24px;--inset:18px}
-.overview{grid-template-columns:238px minmax(0,1fr)}
-.grid12{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :root{--gutter:24px;--inset:18px}
+  .overview{grid-template-columns:248px minmax(0,1fr)}
+  .grid12{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:980px){
-.attn-models{grid-template-columns:minmax(0,1fr)}
-.overview{display:flex;flex-direction:column}
-.sidebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-right:0;border-bottom:1px solid var(--rule);gap:14px}
-.sidebar>div:first-child,.sidebar-bottom{display:none}.pred{display:flex;grid-column:1/-1;gap:9px;justify-content:space-between;padding-top:8px;align-items:center}
-.guess{display:flex;gap:6px;flex-wrap:wrap}.pred .split{margin:0}.pred .split span{display:none}
-.navbar a{display:none}.seg label{padding:7px 9px}:root{--inset:16px;--gutter:18px}
+  :root{--inset:16px;--gutter:18px}
+  .attn-models,.nr-bottom,.gr-overview{grid-template-columns:minmax(0,1fr)}
+  .gr-image h3,#gr-sample{max-width:430px;margin-inline:auto}
+  .gr-plot{min-height:clamp(365px,55vw,480px)}
+  .overview{display:flex;flex-direction:column}
+  .sidebar{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;
+    border-radius:12px 12px 0 0;border-right:0;border-bottom:1px solid var(--rule);
+  }
+  .pred{display:flex;grid-column:1/-1;gap:6px;justify-content:space-between;padding-top:8px;align-items:center}
+  .sidebar-bottom{grid-column:1/-1;padding-top:8px}
+  .sidebar-bottom b{font-size:17px}
+  .guess{display:flex;gap:6px;flex-wrap:wrap}
+  .pred .split{margin:0}
+  .navbar a{display:none}
+  .seg label{padding:6px 8px}
+  .nr-controls{gap:12px}
 }
 @media(max-width:720px){
-.header-in{min-height:54px}.brand{gap:9px}h1{font-size:20px}.dataset span,.brand-sub{display:none}
-.sidebar{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.sidebar>div:nth-child(3){grid-column:1/-1;grid-row:2}
-.pred{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}.pred .split{display:none}.guess{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:12px}.guess span:nth-child(3){text-align:left}
-.nav-choices{justify-content:space-between;gap:6px;width:100%}.nav-choices label{padding:11px 0;font-size:clamp(11px,3.2vw,13px)}
-:root{--gutter:12px;--gap:12px;--inset:14px}.overview{margin-bottom:3px}.card{border-radius:10px}
-.grid12{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}.diagram-wrap{overflow-x:auto;justify-content:start}.diagram{min-width:0}
-.seg{flex-wrap:wrap}.seg label{font-size:12px;padding:6px 4px}.sidebar h2,h2{font-size:20px}.sidebar label{font-size:12px}
+  :root{--gutter:12px;--gap:12px;--inset:14px}
+  .header-in{min-height:60px}
+  .dataset span,.model-family{display:none}
+  .sidebar{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+  #image-picker{grid-column:1/-1;grid-row:2}
+  .pred{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+  .pred .split{grid-column:1/-1}
+  .guess{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:12px;padding:5px}
+  .guess span:nth-child(3){text-align:left}
+  .nav-choices{justify-content:space-between;gap:6px;width:100%}
+  .nav-choices label{padding:12px 0 10px;font-size:clamp(11px,3.2vw,13px)}
+  .grid12{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+  .diagram{min-width:710px}
+  .seg{flex-wrap:wrap}
+  .seg label{font-size:12px;padding:6px 4px}
+  .sidebar>div>label{font-size:12px}
+  h2{font-size:22px}h3{font-size:20px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-
-.neurons{--nr-deep:#102d43;--nr-quiet:#496175;--nr-teal:#006f72;--nr-rule:#d8e4ea;color:var(--nr-deep);min-width:0;background:#fff;font-family:inherit}
-.neurons *{box-sizing:border-box}
-.neurons .nr-controls,.neurons .nr-heading,.neurons .nr-sub,.neurons .nr-key,.neurons .nr-switch{display:flex;align-items:center}
-.neurons .nr-controls{flex-wrap:wrap;gap:14px var(--inset);padding:9px 0 var(--gap)}
-.neurons .nr-label{display:block;color:var(--nr-quiet);font-size:12px;font-weight:600;line-height:1.3;margin-bottom:6px}
-.neurons .nr-switch{gap:2px;background:#edf3f5;border-radius:7px;padding:3px;min-height:36px}
-.neurons .nr-switch label{position:relative;cursor:pointer;font-size:13px;font-weight:600;line-height:20px;padding:5px 13px;border-radius:5px;display:block!important;background:none;margin:0;color:var(--nr-quiet);letter-spacing:0}
-.neurons .nr-switch label:has(input:checked){color:white;background:var(--nr-teal)}
-.neurons .nr-switch label:has(input:focus-visible){outline:2px solid #ea8b32}
-.neurons .nr-switch input{position:absolute;opacity:0;width:1px;height:1px}
-.neurons .nr-sub,.neurons .nr-heading{justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
-.neurons .nr-sub{font-size:13px;line-height:1.5;color:var(--nr-quiet);margin:0}
-.neurons .nr-key{gap:8px;white-space:nowrap;font-size:12px;color:var(--nr-quiet)}
-.neurons .nr-scale,.neurons .nr-viridis{width:154px;height:10px;background:linear-gradient(90deg,#103967,#266aaa,#74adcf,#c0dbec,#f9f9f6,#f8ccb6,#ed8976,#c33946,#811130)}
-.neurons .nr-viridis{background:linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725);width:60%}
-.neurons .nr-vkey{justify-content:center;gap:10px;margin:6px 0 0 45px}
-.neurons .nr-chart{min-width:510px}.neurons .nr-wide{min-width:930px}
-.neurons .nr-scroll{overflow-x:auto;min-width:0;max-width:100%}
-.neurons .nr-graph{max-width:100%;min-width:0}
-.neurons .nr-heading{border-top:1px solid var(--nr-rule);margin-top:var(--gap);padding:var(--gap) 0 16px}
-.neurons .nr-heading h3,.neurons .nr-side h4{font-weight:650;margin:0;color:var(--nr-deep);letter-spacing:-.02em}
-.neurons .nr-heading h3{font-size:21px}.neurons .nr-side h4{font-size:16px;margin-bottom:4px}
-.neurons .nr-reset{font:inherit;font-weight:600;font-size:13px;background:white;color:var(--nr-teal);border:1px solid #b2cdd0;border-radius:6px;padding:7px 13px;cursor:pointer}
-.neurons .nr-reset:hover{background:#e8f4f3}
-.neurons .nr-bottom{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--inset);align-items:start}
-.neurons .nr-side{min-width:0}.neurons .nr-side p{margin-bottom:6px}
-
-@media (max-width:930px){.neurons .nr-bottom{grid-template-columns:1fr}.neurons .nr-controls{gap:12px}}
-@media (max-width:500px){.neurons .nr-side{overflow-x:auto}.neurons .nr-side .nr-graph{min-width:415px}.neurons .nr-scale{width:100px}}
-
-
+@media(max-width:500px){
+  #gr-view{display:grid;grid-template-columns:1fr 1.15fr .8fr;width:100%}
+  #gr-view label{padding:6px 3px;line-height:1.3}
+  .gr-plot{overflow-x:auto}
+  #gr-bars{min-width:450px}
+  .nr-side{overflow-x:auto}.nr-side .nr-graph{min-width:415px}.nr-scale{width:100px}
+  .nr-switch label{padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 """
 
 
@@ -996,7 +1197,10 @@ footer{padding:var(--gap) 0 0}
 
 SIZES = ["Tiny", "Small", "Base"]
 GESTURES = ["Call", "Dislike", "Fist", "Four", "Like"]
-PALETTE = ["#2563ca", "#d5641e", "#058178"]
+PALETTE = ["#46658D", ACCENT, POSITIVE]
+TABS = [("Training", "training"), ("Attention", "attention"),
+        ("Gradients", "gradients"), ("Neuron patterns", "neurons")]
+
 results = {}
 for size in SIZES:
     with np.load(ROOT/f"grad_{size.lower()}.npz") as f:
@@ -1009,7 +1213,9 @@ with (ROOT / "training.csv").open(newline="",encoding="utf-8-sig") as file:
 app = Dash(__name__,title="Gesture Explorer · DeiT",update_title=None,
            suppress_callback_exceptions=True,assets_folder=str(ROOT/"assets"))
 server = app.server
-app.index_string = app.index_string.replace("</head>", "<style>" + STYLE + "</style></head>")
+app.index_string = (app.index_string
+                    .replace("{%favicon%}", '<link rel="icon" href="data:,">')
+                    .replace("</head>", "<style>" + STYLE + "</style></head>"))
 
 neurons_layout, register_neurons = build_neurons()
 gradients_layout, register_gradients = build_grad_view()
@@ -1020,16 +1226,35 @@ def switch(key, choices, value):
     return dcc.RadioItems(id=key,value=value,inline=True,className="seg",
                           options=[{"label":name,"value":v} for name,v in choices])
 
+
+def fold_heading(key, title, controls=None):
+    targets = "panel-" + key
+    if key == "architecture":
+        targets += " image-picker prediction summary"
+    button = html.Button(
+        title, type="button", className="fold-button", n_clicks=0,
+        id={"type": "fold", "panel": key},
+        **{"aria-expanded": "true", "aria-controls": targets},
+    )
+    return html.Div([html.H2(button), controls], className="fold-heading")
+
+
+def fold_panel(key, title, body, controls=None, *, row=False):
+    return html.Section([
+        fold_heading(key, title, controls),
+        html.Div(body, className="fold-body", id="panel-" + key),
+    ], className="fold-row" if row else "card fold-panel", id=key, key=key)
+
+
 def model_controls():
     return html.Aside([
-        html.Div([html.Span("Architecture",className="eyebrow"),
-                  html.H2("Model explorer")]),
         html.Div([html.Label("DeiT model"),switch("model",[(m,m) for m in SIZES],"Tiny")]),
         html.Div([html.Label("Test image",htmlFor="image-id"),
                   html.Div([html.Button("‹",id="prev",title="Previous image",**{"aria-label":"Previous image"}),
                     dcc.Dropdown(id="image-id",value=N-1,clearable=False,
                         options=[{"label":f"#{i:03d}  ·  {GESTURES[t]}","value":i} for i,t in enumerate(truth)]),
-                    html.Button("›",id="next",title="Next image",**{"aria-label":"Next image"})],className="stepper")]),
+                    html.Button("›",id="next",title="Next image",**{"aria-label":"Next image"})],className="stepper")],
+                 id="image-picker"),
         html.Div([html.Label("W₂ projection · Layer"),
                   switch("focus-layer", [(f"L{layer}", layer) for layer in ANALYZED_LAYERS], ANALYZED_LAYERS[-1])]),
         html.Div(id="prediction",className="pred"),
@@ -1037,37 +1262,54 @@ def model_controls():
     ],className="sidebar")
 
 def training():
-    return html.Section([
-        html.Div([html.H2("Accuracy across training epochs"),
-                  switch("metric",[("Training","best_train_acc"),("Best validation","best_val_acc")],
-                         "best_train_acc")],className="split"),
-        dcc.Graph(id="learning",config={"displaylogo":False,"toImageButtonOptions":{"scale":3}}),
+    metric = switch("metric", [("Training", "best_train_acc"), ("Best validation", "best_val_acc")],
+                    "best_train_acc")
+    return fold_panel("training", "Accuracy across training epochs",
+                      dcc.Graph(id="learning", config={"displaylogo": False, "toImageButtonOptions": {"scale": 3}}),
+                      metric)
 
-    ],className="card")
 
 app.layout = html.Div([
     html.Header([html.Div([
-        html.Div([html.Div([html.I(),html.I(),html.I(),html.I()],className="mark"),
-                  html.H1("Gesture Explorer"),html.Span("DeiT",className="brand-sub")],className="brand"),
+        html.Div([html.H1("Gesture Explorer"), html.Span("DeiT", className="model-family")],
+                 className="page-title"),
         html.Div([html.B("HaGRID"),html.Span(f"{N} test images"),html.Span("5 gestures")],className="dataset")
     ],className="frame header-in")]),
     html.Main([
-        html.Section([model_controls(),
-            html.Div(html.Img(id="diagram",className="diagram",
-                     alt="DeiT architecture with W₂ projections highlighted in blocks 1, 6 and 12"),
-                     className="diagram-wrap")
-        ],className="overview"),
+        html.Section([
+            fold_heading("architecture", "Model architecture"),
+            html.Div([
+                model_controls(),
+                html.Div(html.Img(id="diagram", className="diagram",
+                         alt="DeiT architecture with W₂ projections highlighted in blocks 1, 6 and 12"),
+                         className="diagram-wrap", id="panel-architecture"),
+            ], className="overview"),
+        ], className="architecture"),
         html.Nav([
-            dcc.RadioItems(id="section",value="neurons",inline=True,className="nav-choices",
-                options=[{"label":l,"value":v} for l,v in [
-                    ("Neuron patterns","neurons"),("Gradients","gradients"),
-                    ("Attention","attention"),("Training","training")]]),
+            dcc.RadioItems(id="section",value=TABS[0][1],inline=True,className="nav-choices",
+                options=[{"label":label,"value":value} for label,value in TABS]),
             html.A(id="current",href="#top",title="Go to model selection")
         ],className="navbar"),
         html.Div(id="content"),
-        html.Footer(["DeiT · Patch 16 / 224",html.A("Back to model ↑",href="#top")])
+        html.Footer(["DeiT · 16 × 16 px patches · 224 × 224 px input",html.A("Back to model ↑",href="#top")])
     ],className="frame")
 ],id="top")
+
+# Keep the mounted inputs and plots intact when a section is folded.
+app.clientside_callback(
+    """
+    function(clicks) {
+        const expanded = clicks % 2 === 0;
+        if (expanded) {
+            requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))));
+        }
+        return String(expanded);
+    }
+    """,
+    Output({"type": "fold", "panel": MATCH}, "aria-expanded"),
+    Input({"type": "fold", "panel": MATCH}, "n_clicks"),
+    prevent_initial_call=True,
+)
 
 @app.callback(Output("image-id","value"),Input("prev","n_clicks"),Input("next","n_clicks"),
               State("image-id","value"),prevent_initial_call=True)
@@ -1096,8 +1338,7 @@ def select(model,i,layer):
 
 @app.callback(Output("content","children"),Input("section","value"))
 def section(key):
-    if key=="neurons":
-        return html.Section([html.H2("Class-selective neurons"),neurons_layout()],className="card")
+    if key=="neurons": return neurons_layout()
     if key=="gradients": return gradients_layout()
     if key=="attention": return attention_layout()
     return training()
@@ -1117,10 +1358,10 @@ def curves(metric,chosen):
             hovertemplate=f"DeiT-{model} · epoch %{{x}}<br>%{{y:.2%}}<extra></extra>")
         fig.add_hline(y=max(y),line_color=color,line_dash="dash",opacity=.37,line_width=1.4)
     fig.update_layout(template="plotly_white",height=480,margin=dict(l=60,r=22,t=68,b=60),
-        font=dict(family="Arial",color="#18354b",size=14),hovermode="x unified",
+        font=dict(family=FONT,color=INK,size=14),hovermode="x unified",
         legend=dict(orientation="h",y=1.04,x=0,yanchor="bottom"),
-        xaxis=dict(title="Epoch",dtick=1,gridcolor="#edf2f5"),
-        yaxis=dict(title="Accuracy",tickformat=".0%",gridcolor="#dae5eb",
+        xaxis=dict(title="Epoch",dtick=1,gridcolor="#F1EFEA"),
+        yaxis=dict(title="Accuracy",tickformat=".0%",gridcolor=GRID,
                    range=[.35 if metric=="best_train_acc" else .62,1.02]))
     return fig
 

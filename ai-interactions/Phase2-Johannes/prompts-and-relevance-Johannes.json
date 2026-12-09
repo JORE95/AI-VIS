@@ -1,0 +1,257 @@
+{
+    "prompt1": {
+        "prompt": "I have  dataframe with 12 epochs for tiny,sm and base. Can you clean up my matplotlib plot and keep the dashed line for each model's best training acc?",
+        "answer summary": "The plot uses one color per model, a shared epoch axis, percentage labels and a marker at each maximum.",
+        "relevance/results": "Base peaked at 99.69% in epoch 10, then dropped slightly. Just labeling the last point would miss that."
+    },
+    "prompt2": {
+        "prompt": "How could I do something like the learnt ambiguity and variation plots with my five gestures? Just give me the python code here.",
+        "answer summary": "The example-level view was discussed as a way to group images with similar internal representations and inspect their labels.",
+        "relevance/results": "I wanted to tell two situations apart. A cluster might contain several gestures, or it might show different ways people perform the same gesture. The neuron heatmaps answer a separate question."
+    },
+    "prompt3": {
+        "prompt": "What would the neuron level version look like for my  model? The slide averages activations over images of the same class.",
+        "answer summary": "The analysis groups images by their ground-truth gesture and computes a mean response for each neuron in each group.",
+        "relevance/results": "If a Like image is classified as Call, it still belongs in the Like row. Grouping by predictions would change the question."
+    },
+    "prompt4": {
+        "prompt": "Can you give me everything to make it run, including how to get the activations out of the model?",
+        "answer summary": "The extraction code locates each MLP projection from intermediate_size to hidden_size. A PyTorch forward pre-hook captures the tensor entering that projection in blocks 1, 6 and 12.",
+        "relevance/results": "Tiny has 768 values per patch before the projection and 192 after it. Reading the output would give me a different set of features."
+    },
+    "prompt5": {
+        "prompt": "Are these plots enough? I've got all 768 neurons, the most selective ones, the spatial maps and a bar chart.",
+        "answer summary": "The figures separate all-neuron responses, a ranked subset, patch locations and class preference counts.",
+        "relevance/results": "The first heatmap was hard to read at slide size. The smaller selection made the pattern visible, and the counts kept the full population in view."
+    },
+    "prompt6": {
+        "prompt": "Can you put this into one big graphic for my powerpoint? I want the code so I can rerun it.",
+        "answer summary": "The Matplotlib version used subplot_mosaic with stacked layer heatmaps on the left and spatial maps plus a bar chart on the right.",
+        "relevance/results": "This put the early, middle and final blocks on one slide without repeating the gesture labels above every layer."
+    },
+    "prompt7": {
+        "prompt": "The neuron preference plot is missing. Can you add it back with the counts and percentages inside the bars?",
+        "answer summary": "The bar chart counts neurons by the gesture with the largest mean response and draws a dashed reference at one fifth of the layer width.",
+        "relevance/results": "For Tiny at layer 12, 206 of 768 neurons preferred Fist and 111 preferred Like. Those percentages describe neurons, not the share of images classified correctly."
+    },
+    "prompt8": {
+        "prompt": "Please give me the full plotting cell again. A bit wider and less space between the plots, as little extra code as possible.",
+        "answer summary": "The export step saves the figure before plt.show(), keeping the plot settings together with the code that generates it.",
+        "relevance/results": "The separate axes needed enough space for the layer numbers and color scales. Most of the unused space was between the plots."
+    },
+    "prompt9": {
+        "prompt": "Here's my subplot_mosaic code. The export part is still empty, can you fill in whats missing?",
+        "answer summary": "The request concerned saving the finished Matplotlib figure from the same plotting cell used for the notebook preview.",
+        "relevance/results": "I needed a reproducible figure for the slides. A screenshot would depend on the notebook zoom and window size."
+    },
+    "prompt10": {
+        "prompt": " can we split it into 3 figures so I can arrange them myself in PowerPoint?",
+        "answer summary": "The layout was separated into a layer comparison, spatial activation maps and a neuron preference chart.",
+        "relevance/results": "Keeping all three layers together in the first figure preserved the comparison. The other two plots could then be sized independently."
+    },
+    "prompt11": {
+        "prompt": "Same figures but without the big titles pls, keep the labels and the colorbars.",
+        "answer summary": "The standalone figures retained the class labels, layer identifiers, scales and units while dropping the overall headings.",
+        "relevance/results": "The slide already had a title. The labels still had to show whether the colors represented z-scores or relative activation."
+    },
+    "prompt12": {
+        "prompt": "What does the heatmap actually tell me? Layer 12 is much redder than 1 and 6. How is that SD value calculated?",
+        "answer summary": "For each neuron the code standardizes the five class means using its mean and standard deviation across images. It then averages the highest class z-score of each neuron across the layer.",
+        "relevance/results": "Tiny went from 0.12 to 0.16 to 0.65 across the three sampled blocks. The score uses all neurons, while the heatmap displays a selected subset. Sorting by preference already favors a diagonal."
+    },
+    "prompt13": {
+        "prompt": "Can you draw my actual network in matplotlib like the example and mark where I'm taking the activations?",
+        "answer summary": "The architecture diagram follows a 224 × 224 image through patch embedding, the transformer blocks, the CLS token and the five-class head.",
+        "relevance/results": "I needed to connect the 14 × 14 spatial maps to the 196 image patches. The extra CLS token is used for classification and has no location in that grid."
+    },
+    "prompt14": {
+        "prompt": "Can you make it look a bit cooler but keep the dimensions for Tiny in there?",
+        "answer summary": "The diagram uses distinct colors for attention, the MLP and the output tokens. Tiny's expansion and projection are labeled 192 → 768 and 768 → 192.",
+        "relevance/results": "Showing both dimensions helped explain why the neuron plot has 768 columns even though the classifier takes 192 features."
+    },
+    "prompt15": {
+        "prompt": "Leave out the activation extraction box. Can you show all 12 linear projections and highlight 1, 6 and 12?",
+        "answer summary": "The separate callout was removed. The second MLP projections, labeled W₂, were highlighted for the three sampled blocks.",
+        "relevance/results": "I wanted the audience to see which operation I sampled. Highlighting the entire block would also include attention and the first MLP layer."
+    },
+    "prompt16": {
+        "prompt": "I liked the previous version better. Could you arrange the W2 projections horizontaly?",
+        "answer summary": "A single horizontal row lists W₂ for blocks 1 through 12 inside the encoder diagram.",
+        "relevance/results": "The row acts as an index of block positions. The actual forward pass still goes through the transformer blocks in sequence."
+    },
+    "prompt17": {
+        "prompt": "This is still a bit too complex. Can you show the whole flow in one diagram?",
+        "answer summary": "The simplified diagram shows one representative encoder block with residual connections, alongside the patch and classification stages.",
+        "relevance/results": "Repeating every operation twelve times made the labels too small. One expanded block and a numbered row were enough to follow the flow."
+    },
+    "prompt18": {
+        "prompt": "I like the flow now, just make the layer selection clearer. I'm only selecting the linear projections here.",
+        "answer summary": "The selected W₂ positions use a separate highlight and legend. The neuron extraction code reads their inputs after GELU.",
+        "relevance/results": "The W₂ label identifies where the hook is attached. The plotted values are activations, not the learned entries of the weight matrix."
+    },
+    "prompt19": {
+        "prompt": "Use the version I pasted with the input image and patch grid. Can you give it a more scientific colour scheme without making it look too plain?",
+        "answer summary": "The design kept the image, patch grid and classification head. A dark encoder panel and a lighter background separate the network stages, with stronger accents on the selected projections.",
+        "relevance/results": "The selected layers needed to stand out even when I scaled the architecture down to fit above the charts."
+    },
+    "prompt20": {
+        "prompt": "Can you compare the neuron activation patterns for all 3 models in a Dash dashboard?",
+        "answer summary": "The comparison loads Tiny, Small and Base and uses the same class order and layer choices for each model. The MLP widths are 768, 1,536 and 3,072.",
+        "relevance/results": "Raw preference counts grow with layer width. Percentages let me compare the three models without giving Base an automatic advantage."
+    },
+    "prompt21": {
+        "prompt": "Can you put the model diagram at the top and let me switch models? Below it I want the training curves, attention, gradients and neuron plots from the screenshots.",
+        "answer summary": "The Dash app connects model and image selection to the architecture and analysis views. It uses saved model outputs to redraw the plots.",
+        "relevance/results": "Keeping the image fixed while switching models lets me inspect differences on the same input. Dataset summaries still use the whole eligible sample."
+    },
+    "prompt22": {
+        "prompt": " I get the complete app code, including the files it loads?",
+        "answer summary": "The dashboard package includes the Dash entry point, preparation scripts, saved arrays, image previews, training history and dependency lists.",
+        "relevance/results": "The saved outputs let me run the interface without loading all three model checkpoints during a presentation."
+    },
+    "prompt23": {
+        "prompt": "Move Attention and prediction  above the 12 layer images. The curves are so shit and I dont need all the explanations.",
+        "answer summary": "The aggregate attention view was placed above the image grid. The model comparison has separate space for the correlation matrix and distance curves.",
+        "relevance/results": "The small plots had almost no vertical space. I wanted to compare correct and incorrect predictions across layers before looking at an individual image."
+    },
+    "prompt24": {
+        "prompt": "Actually keep the architecture graphic, just stop the moving pass through it and take the layer picker out for now.",
+        "answer summary": "The architecture was kept as a static diagram. The layer selector was temporarily removed from the walkthrough.",
+        "relevance/results": "The moving indicator competed with the highlighted W₂ positions. The static diagram made it easier to explain which layers were sampled."
+    },
+    "prompt25": {
+        "prompt": "Can you put the layer selector back and make the spatial maps and bars a bit taller?",
+        "answer summary": "The layer control was restored and the detail plots were given more height.",
+        "relevance/results": "I wanted to switch between blocks 1, 6 and 12 without losing the model selection. The extra height also helped with reading the spatial pattern of each neuron."
+    },
+    "prompt26": {
+        "prompt": "For gradient localization just show the gradient overlay, I dont need the original image twice. Can you make the plots a bit wider too?",
+        "answer summary": "The gradient detail view uses an annotated overlay with the hand box, centroid and local peak. The duplicate original image was removed from that panel.",
+        "relevance/results": "The photo is already visible under the overlay. Showing it twice reduced the space available for the markers."
+    },
+    "prompt27": {
+        "prompt": "Thats too wide now, the spacing across the whole dashboard is off. Can you bring it back in a bit?",
+        "answer summary": "The page width, panel spacing and margins were adjusted together after the wider layout made the dashboard harder to scan.",
+        "relevance/results": "The first change helped one image but stretched the rest of the page. I wanted the image grids and comparison plots to share the same left and right edges."
+    },
+    "prompt28": {
+        "prompt": "Why does Like never show up here? I can see five columns in Base layer 12 but only four neuron rows.",
+        "answer summary": "The spatial view now takes one example from each of the five preference groups. Selecting a neuron replaces the example for its own group and keeps the remaining rows in place.",
+        "relevance/results": "The Like column was already present. The missing part was a row for a neuron that preferred Like. Base has 591 such neurons in layer 12."
+    },
+    "prompt29": {
+        "prompt": "What does #1625 stand for? Is that a rank or the actual neuron id?",
+        "answer summary": "It is the zero-based index of an MLP unit in Base layer 12. It is the first example in that layer's Like group.",
+        "relevance/results": "I can use the ID to look up that unit's response to all five gestures. The same index in another layer or model refers to a different unit."
+    },
+    "prompt30": {
+        "prompt": "Can you save the chekcpoints for each epoch in my training loop? Just give me the code here.",
+        "answer summary": "The checkpoint version used a separate folder for each model and epoch, including the initial state. The original training run kept only the best validation checkpoint for each model.",
+        "relevance/results": "I needed earlier states to study how the errors changed. The accuracy CSV alone cannot tell me which gestures were confused."
+    },
+    "prompt31": {
+        "prompt": "How can I reproduce this plot with the paths between confusion matrices and the star for perfect classification?",
+        "answer summary": "The plotting code flattens each 5 × 5 confusion matrix, adds a diagonal matrix with the true class counts and projects all states together. For a full history it uses t-SNE and connects consecutive epochs within each model.",
+        "relevance/results": "The available test data gave me one point per model, so the first plot used PCA. Tiny, Small and Base made 46, 36 and 25 errors on the same 500 images. The existing run could not supply historical trajectories."
+    },
+    "prompt32": {
+        "prompt": "Can you send me the zip again ",
+        "answer summary": "The confusion-matrix package included the plotting script, compact test labels and predictions, exports and a training script that saves validation matrices from epoch 0 onward.",
+        "relevance/results": "Saving 13 small matrices per model is enough for the trajectories. I would still need full checkpoints to inspect other internal features later."
+    },
+    "prompt33": {
+        "prompt": "Can you put both zip files in the Phase2-AI folder?",
+        "answer summary": "The dashboard and confusion-matrix archives were copied to the project folder and the copies were verified against the originals.",
+        "relevance/results": "The two packages serve different purposes. One runs the dashboard and the other reproduces the confusion plot. The compact prediction files alone cannot generate the gradient views."
+    },
+    "prompt34": {
+        "prompt": "Can you give the dashboard a cleaner scientific look, something like Claude's layout but without a logo? Keep the existing controls working.",
+        "answer summary": "The dashboard styling was revised across the typography, plots and model diagram while preserving the interactive controls.",
+        "relevance/results": "I still needed to follow the same model, image and layer across the different views after the redesign."
+    },
+    "prompt35": {
+        "prompt": "Could I hide individual parts of the dashboard while I'm presenting? The rest of the layout is fine.",
+        "answer summary": "The first implementation added a central menu for showing and hiding sections.",
+        "relevance/results": "Having a menu for every element was more complicated than I needed. I narrowed the request to the three sections I actually switch between."
+    },
+    "prompt36": {
+        "prompt": "Keep the selected text white please. I can barely read which layer is active when I hover over it.",
+        "answer summary": "The selected model, layer and neuron controls retain white text on hover and keyboard focus.",
+        "relevance/results": "It needs to be obvious whether the plot shows a single layer or all three sampled layers."
+    },
+    "prompt37": {
+        "prompt": "I only  3 collapse buttons, one above the architecture, one above the analysis and one for the layer maps. Keep model and layer selection visible when the diagram is closed.",
+        "answer summary": "The central menu was replaced by three independent controls. A compact model and W₂ selector remains available when the architecture is collapsed.",
+        "relevance/results": "This lets me change the model while the comparison chart stays in view, without scrolling back through the diagram."
+    },
+    "prompt38": {
+        "prompt": "Can you remove the test image dropdown from the compact bar?",
+        "answer summary": "The image selector remains in the expanded architecture section. The compact bar keeps the model and layer controls.",
+        "relevance/results": "A prominent image selector next to an aggregate chart could give the impression that the chart only covers that image."
+    },
+    "prompt39": {
+        "prompt": "Can you reorder the tabs?  start with Training, then Attention, Gradients and finally Neuron Patterns.",
+        "answer summary": "The tab order was updated and Training became the initial view.",
+        "relevance/results": "The sequence starts with the learning curves and then moves to where the model looks, how the class score responds and which units distinguish gestures."
+    },
+    "prompt40": {
+        "prompt": "The attention heatmap is a bit confusing. Can you make it easier to read and check what exactly goes into each cell?",
+        "answer summary": "Each cell correlates correct versus incorrect prediction with the negative distance between the CLS attention centroid and the hand-box center. The design tried a more explicit legend and labels.",
+        "relevance/results": "The minus sign changes the interpretation. Tiny's +0.198 at layer 10 means correct predictions tended to have closer centroids. It is not a percentage increase in accuracy."
+    },
+    "prompt41": {
+        "prompt": "Gradient Magnitude looks completly different from Grad-CAM++ on the same image. Can you check if there's a bug in the gradients?",
+        "answer summary": "The saved Gradient Magnitude maps were compared with recomputed gradients for three images, three models and twelve layers. The recorded check found matching peak locations in all 108 comparisons.",
+        "relevance/results": "This narrowed the issue down. The spot check supported the peak calculation on those examples, but it did not establish that the two methods should highlight the same patches."
+    },
+    "prompt42": {
+        "prompt": "prefered the old attention heatmap. Can we go back to that layout and keep the calculation?",
+        "answer summary": "The compact three-model by twelve-layer heatmap was restored without changing the underlying correlations.",
+        "relevance/results": "All 36 values fit in one view again. I could compare layer 10 directly with its neighbors."
+    },
+    "prompt43": {
+        "prompt": "Does averaging Grad-CAM++ over all 12 layers still make sense if the individual maps look so different?",
+        "answer summary": "The discussion distinguished averaging normalized layer maps from detecting a peak in each layer separately. The app retained both the overview and the individual maps.",
+        "relevance/results": "A peak that occurs in only one layer can disappear in the mean. I need the layer grid to see whether a feature persists across the network."
+    },
+    "prompt44": {
+        "prompt": "Could we count how often the peak is actually inside the hand bounding box for both methods?",
+        "answer summary": "The comparison uses the same annotated images and a common peak definition. The initial single-pixel maximum was distinguished from the local average used in the final implementation.",
+        "relevance/results": "A bright patch on one hand image was not enough to compare the methods. Using the same peak rule and image set makes the two hit rates comparable."
+    },
+    "prompt45": {
+        "prompt": "Ok please implement that comparison in Dash. I want to see the methods side by side and split the results by correct and incorrect predictions.",
+        "answer summary": "For each method the app averages twelve layer maps, resizes to 224 × 224 and finds the center of the 15 × 15 window with the highest mean. There were 499 images with one matching hand box.",
+        "relevance/results": "On Base, 439 of 499 Gradient Magnitude peaks and 20 of 499 Grad-CAM++ peaks were inside the box. This measures agreement with the annotation. It does not show which explanation is more faithful to the model."
+    },
+    "prompt46": {
+        "prompt": "Make the method name more obvious in the distance chart. Only show the example image on the right when I select Distance.",
+        "answer summary": "The chart heading identifies Gradient Magnitude. The example overlay appears in the Distance view, leaving the full width for the other comparisons.",
+        "relevance/results": "The example helps me explain what the centroid and peak markers measure. It took space away from the bar charts in the other views."
+    },
+    "prompt47": {
+        "prompt": "is the distance by prediction outcome chart using the mean Grad-CAM++ map or Gradient Magnitude?",
+        "answer summary": "The chart uses the mean Gradient Magnitude map per image. It measures the peak and centroid distances first, then averages those distances separately for correct and incorrect predictions.",
+        "relevance/results": "I had mixed up the two averaging steps. Changing the method in the layer thumbnails does not change the calculation behind this chart."
+    },
+    "prompt48": {
+        "prompt": "Are those the 15 most active neurons per gesture or the most selective ones? Can you check how the code ranks them?",
+        "answer summary": "Each unit goes into the group with its highest class mean. Within each group, the code ranks units by that mean minus the average of the other four class means. The default is 15 per gesture.",
+        "relevance/results": "A neuron can respond strongly to every gesture and still rank low for selectivity. This also explains why the top 75 look more class-specific than the full layer."
+    },
+    "prompt49": {
+        "prompt": "Looking at the attention curves, can I really say localization matters more for Tiny? Can we compare layer 10 across all three models?",
+        "answer summary": "At layer 10, mean distances for correct versus incorrect predictions were 16.8 vs 25.1 px for Tiny, 17.2 vs 20.4 px for Small and 44.1 vs 38.3 px for Base. The proximity correlations were +0.198, +0.077 and −0.057.",
+        "relevance/results": "Tiny showed the clearest association at this layer. I would need more evidence to claim that the larger models rely less on spatial information overall."
+    },
+    "prompt50": {
+        "prompt": "How do the two gradient methods compare on correct vs incorrect images? The percentages alone are hard to interpret.",
+        "answer summary": "The localization results were broken down by prediction outcome. For Base, the Gradient Magnitude peak fell inside the annotated box for 425 of 475 correct predictions and 14 of 24 errors.",
+        "relevance/results": "The error group is small. A model can also predict the wrong gesture even when the peak falls inside the hand box."
+    },
+    "prompt51": {
+        "prompt": "All three views look like heatmaps. Where do CLS attention, Grad-CAM++ and Gradient Magnitude actually get their values from?",
+        "answer summary": "CLS attention averages the class token's attention to the patches across heads. Both gradient views use derivatives of the predicted class score with respect to intermediate features.",
+        "relevance/results": "These are different measurements. Base can have a high gradient localization rate and a weak association between its attention centroid and correctness at the same time."
+    }
+}
